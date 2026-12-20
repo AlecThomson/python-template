@@ -56,6 +56,10 @@ on:
         description: Upload coverage and test results to Codecov
         type: boolean
         default: true
+      timeout-minutes:
+        description: Time limit for each test job
+        type: number
+        default: 60
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -71,6 +75,7 @@ jobs:
   prek:
     name: Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,6 +91,14 @@ jobs:
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends $APT_PACKAGES
 
+      # Type checkers see different library versions on different Pythons,
+      # so always check on the newest required one
+      - name: Pick Python for checks
+        id: python
+        env:
+          VERSIONS: ${{ inputs.python-versions }}
+        run: echo "version=$(jq -r '.[-1]' <<<"$VERSIONS")" >> "$GITHUB_OUTPUT"
+
       # mypy, ty and ruff run through `uv run`, so the prek job needs uv and
       # the project environment
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -93,6 +106,7 @@ jobs:
           enable-cache: true
           prune-cache: false
           cache-python: true
+          python-version: ${{ steps.python.outputs.version }}
 
       - name: Sync environment
         env:
@@ -108,6 +122,7 @@ jobs:
   matrix:
     name: Plan test matrix
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       include: ${{ steps.plan.outputs.include }}
     steps:
@@ -148,6 +163,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     # Canaries are an early warning only
     continue-on-error: ${{ matrix.canary }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     strategy:
       fail-fast: false
       matrix:
@@ -179,7 +195,14 @@ jobs:
       - name: Sync environment
         env:
           SYNC_ARGS: ${{ inputs.sync-args }}
+          CANARY: ${{ matrix.canary }}
         run: |
+          if [ "$CANARY" = "true" ]; then
+            # Canaries take wheels only: a dependency without one for this
+            # Python fails here in seconds instead of compiling for an hour
+            # shellcheck disable=SC2086
+            uv sync --locked --no-group lint --no-build --no-install-project $SYNC_ARGS
+          fi
           # shellcheck disable=SC2086
           uv sync --locked --no-group lint $SYNC_ARGS
 

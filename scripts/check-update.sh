@@ -12,6 +12,8 @@ mkdir -p "$work"
 git clone -q "$root" "$work/template"
 cd "$work/template"
 git checkout -q --detach "$(git -C "$root" rev-parse HEAD)"
+# Drop real release tags so the test's own versions are the newest
+git tag -l | xargs -r git tag -d >/dev/null
 git tag v0.0.1
 
 uvx copier copy --defaults -d project_name=update-test -d "description=Update test" \
