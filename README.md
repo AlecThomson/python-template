@@ -119,6 +119,7 @@ jobs:
 | `test-command` | pytest with coverage and JUnit XML | Override the test run |
 | `prek-args` | `--hook-stage manual --all-files` | Arguments for `prek run` |
 | `codecov` | `true` | Upload coverage and test results |
+| `timeout-minutes` | `60` | Time limit for each test job |
 
 Anything truly specific to one project goes in an extra job next to the shared
 one in its `ci.yml`.
