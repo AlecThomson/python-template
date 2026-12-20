@@ -163,6 +163,13 @@ report.exclude_also = [
 [tool.typos.files]
 extend-exclude = ["uv.lock"]
 
+[tool.typos.default.extend-words]
+# Common in scientific Python, not typos
+arange = "arange"
+comput = "comput"
+nd = "nd"
+writeable = "writeable"
+
 [tool.rumdl]
 # MyST, so Sphinx directives such as ```{toctree} are left alone
 flavor = "myst"

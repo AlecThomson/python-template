@@ -86,6 +86,14 @@ jobs:
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends $APT_PACKAGES
 
+      # Type checkers see different library versions on different Pythons,
+      # so always check on the newest required one
+      - name: Pick Python for checks
+        id: python
+        env:
+          VERSIONS: ${{ inputs.python-versions }}
+        run: echo "version=$(jq -r '.[-1]' <<<"$VERSIONS")" >> "$GITHUB_OUTPUT"
+
       # mypy, ty and ruff run through `uv run`, so the prek job needs uv and
       # the project environment
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -93,6 +101,7 @@ jobs:
           enable-cache: true
           prune-cache: false
           cache-python: true
+          python-version: ${{ steps.python.outputs.version }}
 
       - name: Sync environment
         env:
