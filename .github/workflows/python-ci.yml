@@ -56,6 +56,10 @@ on:
         description: Upload coverage and test results to Codecov
         type: boolean
         default: true
+      timeout-minutes:
+        description: Time limit for each test job
+        type: number
+        default: 60
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -71,6 +75,7 @@ jobs:
   prek:
     name: Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,6 +122,7 @@ jobs:
   matrix:
     name: Plan test matrix
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       include: ${{ steps.plan.outputs.include }}
     steps:
@@ -157,6 +163,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     # Canaries are an early warning only
     continue-on-error: ${{ matrix.canary }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     strategy:
       fail-fast: false
       matrix:
