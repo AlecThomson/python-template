@@ -188,7 +188,14 @@ jobs:
       - name: Sync environment
         env:
           SYNC_ARGS: ${{ inputs.sync-args }}
+          CANARY: ${{ matrix.canary }}
         run: |
+          if [ "$CANARY" = "true" ]; then
+            # Canaries take wheels only: a dependency without one for this
+            # Python fails here in seconds instead of compiling for an hour
+            # shellcheck disable=SC2086
+            uv sync --locked --no-group lint --no-build --no-install-project $SYNC_ARGS
+          fi
           # shellcheck disable=SC2086
           uv sync --locked --no-group lint $SYNC_ARGS
 
