@@ -1,0 +1,37 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Environment
+
+Use `uv run` for everything. Never call `pytest`, `mypy`, `ty` or `ruff` bare.
+
+## Verify gate (run before calling any task done)
+
+```bash
+uv run pytest tests/<touched modules>
+uv run prek run --hook-stage manual --all-files
+```
+
+Locally, run only the tests for the modules you touched. Push and let GitHub CI
+run the full suite, then check the result there.
+
+`--hook-stage manual` matches what CI runs.
+
+## Code style
+
+- Functions: short Google docstrings (`Args:`, `Returns:`, `Raises:` where
+  useful). Comments and NamedTuple fields: terse one-liners.
+- Write like a human, not a manual. No over-explaining, no em or en dashes
+  anywhere (docs, comments, commit messages, prose).
+- `from __future__ import annotations` in every module (ruff enforces it).
+- Fully typed. mypy strict and ty both run in prek.
+- Don't add ruff per-file ignores or mypy overrides without asking.
+
+## Template
+
+This repo is generated from
+[python-template](https://github.com/AlecThomson/python-template) with Copier.
+Tooling config (prek hooks, ruff, mypy, ty, pytest, CI and CD) comes from the
+template and arrives in "Template sync" PRs. Change shared tooling in the
+template, not here, unless it is specific to this project.

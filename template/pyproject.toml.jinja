@@ -1,0 +1,185 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "{{ project_name }}"
+dynamic = ["version"]
+description = "{{ description }}"
+readme = "README.md"
+license = "{{ license }}"
+license-files = ["LICENSE"]
+authors = [
+    { name = "{{ author_name }}"{% if author_email %}, email = "{{ author_email }}"{% endif %} },
+]
+requires-python = ">={{ min_python }}"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+{%- for v in python_versions %}
+    "Programming Language :: Python :: {{ v }}",
+{%- endfor %}
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/{{ github_owner }}/{{ github_repo }}"
+"Bug Tracker" = "https://github.com/{{ github_owner }}/{{ github_repo }}/issues"
+Changelog = "https://github.com/{{ github_owner }}/{{ github_repo }}/releases"
+{%- if docs %}
+Documentation = "https://{{ project_name | lower }}.readthedocs.io"
+{%- endif %}
+{%- if cli %}
+
+[project.scripts]
+{{ project_name }} = "{{ package_name }}.cli:cli"
+{%- endif %}
+
+[dependency-groups]
+test = [
+    "pytest>=9",
+    "pytest-cov>=7",
+    "pytest-randomly>=4",
+    "pytest-xdist>=3.8",
+{%- if notebooks %}
+    "nbconvert>=7",
+{%- endif %}
+]
+lint = [
+    "mypy>=2",
+    "prek>=0.6",
+    "ruff>=0.17",
+    "ty>=1.5",
+]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+]
+{%- if docs %}
+docs = [
+    "furo>=2025",
+{%- if notebooks %}
+    "myst-nb>=1.3",
+{%- else %}
+    "myst-parser>=4",
+{%- endif %}
+    "sphinx>=8",
+    "sphinx-autoapi>=3.6",
+    "sphinx-autodoc-typehints>=3",
+    "sphinx-copybutton>=0.5",
+]
+{%- endif %}
+
+[tool.hatch]
+version.source = "vcs"
+build.hooks.vcs.version-file = "{{ package_dir }}/_version.py"
+
+[tool.uv]
+# Rebuild the editable install when commits or tags change, so the hatch-vcs
+# version stays current
+cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+
+[tool.ruff]
+extend-exclude = ["{{ package_dir }}/_version.py"]
+
+[tool.ruff.lint]
+extend-select = [
+    "ARG",      # flake8-unused-arguments
+    "B",        # flake8-bugbear
+    "C4",       # flake8-comprehensions
+    "EM",       # flake8-errmsg
+    "EXE",      # flake8-executable
+    "G",        # flake8-logging-format
+    "I",        # isort
+    "ICN",      # flake8-import-conventions
+    "NPY",      # NumPy specific rules
+    "PD",       # pandas-vet
+    "PGH",      # pygrep-hooks
+    "PIE",      # flake8-pie
+    "PL",       # pylint
+    "PT",       # flake8-pytest-style
+    "PTH",      # flake8-use-pathlib
+    "RET",      # flake8-return
+    "RUF",      # Ruff-specific
+    "SIM",      # flake8-simplify
+    "T20",      # flake8-print
+    "UP",       # pyupgrade
+    "YTT",      # flake8-2020
+]
+ignore = [
+    "PLR09",    # Too many <...>
+    "PLR2004",  # Magic value used in comparison
+]
+isort.required-imports = ["from __future__ import annotations"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["T20"]
+{%- if docs %}
+"docs/**" = ["T20"]
+{%- endif %}
+
+[tool.mypy]
+files = ["{{ package_dir }}", "tests"]
+# python_version is left to the running interpreter, so stubs that use newer
+# syntax (numpy, scipy-stubs) still parse
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[[tool.mypy.overrides]]
+module = "{{ package_name }}.*"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+[tool.ty.src]
+include = ["{{ package_dir }}", "tests"]
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "--showlocals", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
+log_level = "INFO"
+testpaths = ["tests"]
+
+[tool.coverage]
+run.source_pkgs = ["{{ package_name }}"]
+run.omit = ["*/_version.py"]
+report.exclude_also = [
+    '\.\.\.',
+    'if typing.TYPE_CHECKING:',
+]
+
+[tool.typos.files]
+extend-exclude = ["uv.lock"]
+
+[tool.rumdl]
+# Prose is wrapped by hand
+disable = ["MD013"]
+
+[tool.repo-review]
+ignore = [
+{%- if not docs %}
+    "PY004",   # No docs folder
+{%- endif %}
+    "PY007",   # uv run replaces a task runner such as nox
+    "GH200",   # Dependabot runs for uv; actions are owned by the template
+    "GH210",   # Action versions are maintained by python-template
+    "GH212",   # As above
+    "PC110",   # ruff format runs from the project env (uv run), not ruff-pre-commit
+    "PC140",   # mypy and ty run from the project env (uv run)
+    "PC170",   # No rST; docs are markdown
+    "PC190",   # ruff check runs from the project env (uv run)
+    "PC901",   # pre-commit.ci only; prek runs in CI instead
+    "PC902",   # As above
+    "PC903",   # As above
+]

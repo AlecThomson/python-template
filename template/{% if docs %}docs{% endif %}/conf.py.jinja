@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+import importlib.metadata
+
+project = "{{ project_name }}"
+copyright = "{{ copyright_year }}, {{ author_name }}"
+author = "{{ author_name }}"
+version = release = importlib.metadata.version("{{ project_name }}")
+
+extensions = [
+    "autoapi.extension",
+{%- if notebooks %}
+    "myst_nb",
+{%- else %}
+    "myst_parser",
+{%- endif %}
+    "sphinx.ext.intersphinx",
+    "sphinx.ext.napoleon",
+    "sphinx_autodoc_typehints",
+    "sphinx_copybutton",
+]
+
+source_suffix = [".rst", ".md"]
+exclude_patterns = [
+    "_build",
+    "**.ipynb_checkpoints",
+    "Thumbs.db",
+    ".DS_Store",
+    ".env",
+    ".venv",
+]
+
+html_theme = "furo"
+
+myst_enable_extensions = ["colon_fence"]
+{%- if notebooks %}
+nb_execution_mode = "cache"
+{%- endif %}
+
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3", None),
+}
+
+nitpick_ignore = [
+    ("py:class", "_io.StringIO"),
+    ("py:class", "_io.BytesIO"),
+]
+
+always_document_param_types = True
+
+autoapi_type = "python"
+autoapi_dirs = ["../{{ package_dir }}"]
+autoapi_options = [
+    "members",
+    "undoc-members",
+    "show-inheritance",
+    "show-module-summary",
+    "imported-members",
+]
+autoapi_add_toctree_entry = False

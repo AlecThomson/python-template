@@ -1,0 +1,147 @@
+_min_copier_version: "9.4"
+_subdirectory: template
+_templates_suffix: .jinja
+_preserve_symlinks: true
+_answers_file: .copier-answers.yml
+
+# Generated once, then owned by the project
+_skip_if_exists:
+  - README.md
+  - LICENSE
+  - "src/{{ package_name }}/__init__.py"
+  - "{{ package_name }}/__init__.py"
+  - "tests/test_package.py"
+  - "docs/index.md"
+
+_message_after_copy: |
+  Created {{ project_name }}. Next:
+
+    cd {{ _copier_conf.dst_path }}
+    git init -b {{ default_branch }} && git add -A && git commit -m "Initial commit from python-template"
+    uv lock && uv run prek install
+    uv run prek run --all-files && uv run pytest
+
+  Then on GitHub: register {{ github_owner }}/{{ github_repo }} as a Trusted Publisher on PyPI
+  (environment "pypi"), and add the TEMPLATE_APP_CLIENT_ID variable and
+  TEMPLATE_APP_PRIVATE_KEY secret so template sync PRs run CI.
+
+project_name:
+  type: str
+  help: Distribution name on PyPI (e.g. rm-lite)
+  validator: >-
+    {% if not (project_name | regex_search('^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$')) %}
+    Not a valid distribution name
+    {% endif %}
+
+package_name:
+  type: str
+  help: Import name
+  default: "{{ project_name | lower | replace('-', '_') | replace('.', '_') }}"
+  validator: >-
+    {% if not (package_name | regex_search('^[a-z_][a-z0-9_]*$')) %}
+    Must be a valid lowercase Python identifier
+    {% endif %}
+
+description:
+  type: str
+  help: One line description
+
+author_name:
+  type: str
+  default: Alec Thomson
+
+author_email:
+  type: str
+  help: Author email (leave empty to omit)
+  default: ""
+
+github_owner:
+  type: str
+  help: GitHub user or organisation
+  default: AlecThomson
+
+github_repo:
+  type: str
+  default: "{{ project_name }}"
+
+default_branch:
+  type: str
+  default: main
+
+license:
+  type: str
+  default: BSD-3-Clause
+  choices:
+    - BSD-3-Clause
+    - MIT
+    - Apache-2.0
+
+copyright_year:
+  type: str
+  help: Year for the LICENSE copyright line
+  default: "2026"
+
+min_python:
+  type: str
+  help: Oldest supported Python (SPEC 0 says 3.13 as of Oct 2026)
+  default: "3.13"
+  choices:
+    - "3.10"
+    - "3.11"
+    - "3.12"
+    - "3.13"
+    - "3.14"
+
+layout:
+  type: str
+  help: Package location (src for new projects; flat for existing repos that keep the package at the root)
+  default: src
+  choices:
+    src: src
+    flat: flat
+
+cli:
+  type: bool
+  help: Provide a command line entry point?
+  default: false
+
+docs:
+  type: bool
+  help: Sphinx docs on Read the Docs?
+  default: true
+
+notebooks:
+  type: bool
+  help: Jupyter notebooks in the repo (adds nbstripout, myst-nb for docs)?
+  default: false
+
+codecov:
+  type: bool
+  help: Upload coverage and test results to Codecov?
+  default: true
+
+ci_ref:
+  type: str
+  help: Ref of the shared CI workflow to use
+  default: v1
+  when: false
+
+# Newest Python the template knows is stable. Bump this in the template when a
+# new Python is released; the "latest" CI canary covers the gap until then.
+max_python:
+  type: str
+  default: "3.15"
+  when: false
+
+python_versions:
+  type: yaml
+  when: false
+  default: >-
+    {%- set lo = min_python.split('.')[1] | int -%}
+    {%- set hi = max_python.split('.')[1] | int -%}
+    [{% for m in range(lo, hi + 1) %}"3.{{ m }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+
+package_dir:
+  type: str
+  when: false
+  default: "{% if layout == 'src' %}src/{% endif %}{{ package_name }}"

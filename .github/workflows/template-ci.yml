@@ -1,0 +1,81 @@
+name: Template CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_COLOR: 3
+
+jobs:
+  lint:
+    name: Lint this repo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
+
+  render:
+    name: Render ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: src, docs, CLI
+            args: -d cli=true
+          - name: flat, notebooks, Python 3.11, MIT
+            args: -d layout=flat -d min_python=3.11 -d docs=false -d notebooks=true -d license=MIT
+          - name: docs and notebooks, Python 3.14, Apache, no Codecov
+            args: -d license=Apache-2.0 -d codecov=false -d notebooks=true -d min_python=3.14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-python: true
+          cache-dependency-glob: template/pyproject.toml.jinja
+
+      - name: Render and check
+        env:
+          ARGS: ${{ matrix.args }}
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+          # shellcheck disable=SC2086
+          scripts/check-render.sh "$RUNNER_TEMP/project" \
+            -d project_name=demo-project -d "description=A demo project" $ARGS
+
+  update:
+    name: copier update keeps local edits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Update across a template change
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+          scripts/check-update.sh "$RUNNER_TEMP/update"

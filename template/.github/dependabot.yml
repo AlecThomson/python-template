@@ -1,0 +1,14 @@
+# GitHub Actions versions are owned by python-template and arrive through the
+# template sync PR, so only the Python dependencies are bumped here.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns:
+          - "*"

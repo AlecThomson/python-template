@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+import pytest
+
+from {{ package_name }} import __version__
+from {{ package_name }}.cli import cli
+
+
+def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit, match="0"):
+        cli(["--version"])
+    assert __version__ in capsys.readouterr().out

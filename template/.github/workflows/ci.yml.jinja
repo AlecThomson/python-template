@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - {{ default_branch }}
+
+concurrency:
+  group: ${{ '{{' }} github.workflow {{ '}}' }}-${{ '{{' }} github.ref {{ '}}' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    # The CI logic lives in python-template, shared by every project. See its
+    # README for the inputs (extra test steps, system packages, extras, ...)
+    uses: AlecThomson/python-template/.github/workflows/python-ci.yml@{{ ci_ref }}
+    with:
+      python-versions: '{{ python_versions | tojson }}'
+{%- if codecov %}
+      codecov: true
+    secrets:
+      CODECOV_TOKEN: ${{ '{{' }} secrets.CODECOV_TOKEN {{ '}}' }}
+{%- else %}
+      codecov: false
+{%- endif %}

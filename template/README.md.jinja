@@ -1,0 +1,29 @@
+# {{ project_name }}
+
+[![CI](https://github.com/{{ github_owner }}/{{ github_repo }}/actions/workflows/ci.yml/badge.svg)](https://github.com/{{ github_owner }}/{{ github_repo }}/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/{{ project_name }})](https://pypi.org/project/{{ project_name }}/)
+[![Python versions](https://img.shields.io/pypi/pyversions/{{ project_name }})](https://pypi.org/project/{{ project_name }}/)
+{%- if docs %}
+[![Docs](https://readthedocs.org/projects/{{ project_name | lower }}/badge/?version=latest)](https://{{ project_name | lower }}.readthedocs.io)
+{%- endif %}
+{%- if codecov %}
+[![codecov](https://codecov.io/gh/{{ github_owner }}/{{ github_repo }}/graph/badge.svg)](https://codecov.io/gh/{{ github_owner }}/{{ github_repo }})
+{%- endif %}
+
+{{ description }}
+
+## Install
+
+```bash
+pip install {{ project_name }}
+```
+
+## Development
+
+```bash
+uv sync
+uv run prek install
+uv run pytest
+```
+
+Built from [python-template](https://github.com/AlecThomson/python-template).
