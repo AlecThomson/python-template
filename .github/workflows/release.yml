@@ -1,11 +1,7 @@
 name: Release
 
-# Publishing a release vX.Y.Z moves the vX branch, which projects use for the
+# Publishing a release vX.Y.Z moves the vX tag, which projects use for the
 # shared CI workflow. Copier picks up the vX.Y.Z tag in template sync PRs.
-#
-# vX is a branch, not a tag: Copier records the template version with
-# `git describe --tags`, and a moving tag on the same commit would be recorded
-# instead of vX.Y.Z, then point somewhere else once it moves.
 
 on:
   release:
@@ -16,7 +12,7 @@ permissions: {}
 
 jobs:
   major-tag:
-    name: Move major version branch
+    name: Move major version tag
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -24,9 +20,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          persist-credentials: true # pushes the branch
+          persist-credentials: true # pushes the tag
 
-      - name: Move branch
+      - name: Move tag
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
@@ -35,9 +31,6 @@ jobs:
             exit 0
           fi
           major="${TAG%%.*}"
-          # A tag of the same name would make the ref ambiguous
-          if git ls-remote --exit-code --tags origin "refs/tags/$major" >/dev/null; then
-            git push origin ":refs/tags/$major"
-          fi
-          git push -f origin "$TAG^{commit}:refs/heads/$major"
-          echo "Moved branch $major to $TAG"
+          git tag -f "$major" "$TAG^{commit}"
+          git push -f origin "refs/tags/$major"
+          echo "Moved $major to $TAG"

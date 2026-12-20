@@ -130,7 +130,6 @@ files = ["{{ package_dir }}", "tests"]
 # python_version is left to the running interpreter, so stubs that use newer
 # syntax (numpy, scipy-stubs) still parse
 strict = true
-warn_unused_configs = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 disallow_untyped_defs = false
@@ -163,16 +162,7 @@ report.exclude_also = [
 [tool.typos.files]
 extend-exclude = ["uv.lock"]
 
-[tool.typos.default.extend-words]
-# Common in scientific Python, not typos
-arange = "arange"
-comput = "comput"
-nd = "nd"
-writeable = "writeable"
-
 [tool.rumdl]
-# MyST, so Sphinx directives such as ```{toctree} are left alone
-flavor = "myst"
 # Prose is wrapped by hand
 disable = ["MD013"]
 
