@@ -63,7 +63,7 @@ Then on GitHub and PyPI:
 
 | What changed | How it reaches projects |
 | --- | --- |
-| CI logic | Projects call `python-ci.yml@v1`. Merging here and releasing moves `v1`; every project picks it up on its next run |
+| CI logic | Projects call `python-ci.yml@v1`. Releasing moves the `v1` branch; every project picks it up on its next run |
 | Template files | Weekly "Template sync" PR in each project runs `copier update`, a three-way merge that keeps local edits. Conflicts are left inline and fail the merge-conflict hook |
 | Hook revisions | The "Update hooks" workflow here bumps them weekly; projects receive them in their next sync PR |
 | Action versions | Dependabot here bumps them; projects receive them in their next sync PR |
@@ -78,7 +78,13 @@ Copier updates to the newest `vX.Y.Z` tag, so a change reaches projects only
 once it is released:
 
 1. Merge to `main` with Template CI green.
-2. Publish a GitHub release `vX.Y.Z`. The Release workflow moves the `vX` tag.
+2. Publish a GitHub release `vX.Y.Z`. The Release workflow moves the `vX`
+   branch to it.
+
+`vX` is a branch rather than a tag on purpose. Copier records the template
+version with `git describe --tags`, so a moving tag on the same commit would be
+recorded instead of `vX.Y.Z`, and would point somewhere else once it moves.
+Don't create `vX` tags.
 
 Breaking changes to the shared CI inputs get a new major version. Projects move
 by changing `@v1` to `@v2` in `ci.yml` (or by bumping `ci_ref` in `copier.yml`
@@ -124,7 +130,7 @@ one-off manual merge:
 
 ```bash
 git switch -c python-template
-uvx copier copy --trust --overwrite --vcs-ref v1 gh:AlecThomson/python-template . \
+uvx copier copy --trust --overwrite gh:AlecThomson/python-template . \
   -d project_name=... -d package_name=... -d "description=..." \
   -d layout=flat -d min_python=3.11 -d default_branch=main
 ```
